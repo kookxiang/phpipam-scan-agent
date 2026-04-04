@@ -3,7 +3,13 @@
 Minimal Go scanner that mirrors the useful parts of `phpipam-agent` without MySQL access and prefers the official phpIPAM API whenever possible.
 
 > [!WARNING]
-> The agent writes `lastSeen`, `last_access`, `lastScan`, and `lastDiscovery` using local time, matching the original PHP agent behavior. The agent host and the phpIPAM server should use the same time zone. If they do not, configure the agent process time zone explicitly, for example with `TZ=Asia/Shanghai` in `/etc/default/phpipam-scan-agent` or in the container environment.
+> The agent writes `lastSeen`, `last_access`, `lastScan`, and `lastDiscovery`
+> using local time, matching the original PHP agent behavior.
+>
+> The agent host and the phpIPAM server should use the same time zone.
+> If they do not, configure the agent process time zone explicitly,
+> for example with `TZ=Asia/Shanghai` in `/etc/default/phpipam-scan-agent`
+> or in the container environment.
 
 ## Usage
 
