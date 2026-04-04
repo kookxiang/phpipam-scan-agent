@@ -81,6 +81,7 @@ Environment variables are also supported and override file values:
 - `PHPIPAM_APP_ID`
 - `PHPIPAM_APP_CODE`
 - `PHPIPAM_INTERVAL`
+- `DHCPD_LEASES_FILE`
 
 The intended runtime config is just:
 - server address
@@ -90,6 +91,9 @@ The intended runtime config is just:
 
 Timeout, concurrency, reverse DNS, and HTTP transport behavior use built-in defaults and do not need to be configured unless we later decide to expose them again.
 `interval` uses Go duration syntax such as `30m`, `30s`, or `1h`. If omitted, it defaults to `30m`.
+If reverse DNS does not return a hostname, you can optionally set `dhcpd_leases_path`
+or `DHCPD_LEASES_FILE` to an ISC `dhcpd.leases` file and the agent will use it as
+a fallback hostname source.
 
 ## Development
 

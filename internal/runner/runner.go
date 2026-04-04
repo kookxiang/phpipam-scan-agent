@@ -57,11 +57,21 @@ func New(cfg config.Config) (*Scanner, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	nameResolver := resolver.Resolver(resolver.ReverseDNS{})
+	if cfg.DHCPDLeasesPath != "" {
+		leaseResolver, err := resolver.NewDHCPDLeases(cfg.DHCPDLeasesPath)
+		if err != nil {
+			return nil, err
+		}
+		nameResolver = resolver.NewChain(resolver.ReverseDNS{}, leaseResolver)
+	}
+
 	return &Scanner{
 		cfg:      cfg,
 		client:   api.New(cfg.APIBaseURL(), httpClient),
 		prober:   prober,
-		resolver: resolver.ReverseDNS{},
+		resolver: nameResolver,
 		hostname: hostname,
 		now:      time.Now,
 	}, nil
@@ -210,7 +220,7 @@ func (s *Scanner) runJob(ctx context.Context, token, agentName string, job model
 			if addressID == "" {
 				continue
 			}
-			if err := s.client.UpdateAddressLastSeen(ctx, token, addressID, now); err != nil {
+			if err := s.client.UpdateAddressLastSeen(ctx, token, addressID, now, host.Hostname); err != nil {
 				return err
 			}
 		}

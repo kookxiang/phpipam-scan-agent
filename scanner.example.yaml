@@ -4,3 +4,5 @@ api:
   app_id: "myapp"
   app_code: "static-app-token"
 interval: "30m"
+# Optional: fallback hostname source if reverse DNS has no result.
+# dhcpd_leases_path: "/var/lib/dhcp/dhcpd.leases"

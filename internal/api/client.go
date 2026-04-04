@@ -162,9 +162,12 @@ func (c *Client) FetchSubnetSlaves(ctx context.Context, token, subnetID string) 
 	return out, nil
 }
 
-func (c *Client) UpdateAddressLastSeen(ctx context.Context, token, addressID string, seenAt time.Time) error {
+func (c *Client) UpdateAddressLastSeen(ctx context.Context, token, addressID string, seenAt time.Time, hostname string) error {
 	body := map[string]string{
 		"lastSeen": formatPHPIPAMTime(seenAt),
+	}
+	if strings.TrimSpace(hostname) != "" {
+		body["hostname"] = hostname
 	}
 	req, err := c.newJSONRequest(ctx, http.MethodPatch, c.baseURL+"/addresses/"+addressID+"/", body)
 	if err != nil {

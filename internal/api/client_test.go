@@ -87,7 +87,7 @@ func TestTouchScanAgentSendsPatch(t *testing.T) {
 	}
 }
 
-func TestUpdateAddressLastSeenOnlySetsLastSeen(t *testing.T) {
+func TestUpdateAddressLastSeenOnlySetsLastSeenWhenHostnameEmpty(t *testing.T) {
 	client := New("https://example.com/api/app", &http.Client{Transport: roundTripperFunc(func(r *http.Request) (*http.Response, error) {
 		if r.Method != http.MethodPatch {
 			t.Fatalf("method = %s", r.Method)
@@ -102,13 +102,42 @@ func TestUpdateAddressLastSeenOnlySetsLastSeen(t *testing.T) {
 		if body["lastSeen"] == "" {
 			t.Fatalf("lastSeen missing in body: %+v", body)
 		}
+		if _, ok := body["hostname"]; ok {
+			t.Fatalf("unexpected hostname in body: %+v", body)
+		}
 		if _, ok := body["tag"]; ok {
 			t.Fatalf("unexpected tag in body: %+v", body)
 		}
 		return jsonResponse(http.StatusOK, `{"code":200,"success":true}`), nil
 	})})
 
-	if err := client.UpdateAddressLastSeen(context.Background(), "tok", "7", time.Unix(0, 0)); err != nil {
+	if err := client.UpdateAddressLastSeen(context.Background(), "tok", "7", time.Unix(0, 0), ""); err != nil {
+		t.Fatalf("UpdateAddressLastSeen() error = %v", err)
+	}
+}
+
+func TestUpdateAddressLastSeenSetsHostnameWhenPresent(t *testing.T) {
+	client := New("https://example.com/api/app", &http.Client{Transport: roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		if r.Method != http.MethodPatch {
+			t.Fatalf("method = %s", r.Method)
+		}
+		if r.URL.Path != "/api/app/addresses/7/" {
+			t.Fatalf("path = %s", r.URL.Path)
+		}
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatalf("decode body: %v", err)
+		}
+		if body["lastSeen"] == "" {
+			t.Fatalf("lastSeen missing in body: %+v", body)
+		}
+		if body["hostname"] != "host1.example.com" {
+			t.Fatalf("hostname = %v", body["hostname"])
+		}
+		return jsonResponse(http.StatusOK, `{"code":200,"success":true}`), nil
+	})})
+
+	if err := client.UpdateAddressLastSeen(context.Background(), "tok", "7", time.Unix(0, 0), "host1.example.com"); err != nil {
 		t.Fatalf("UpdateAddressLastSeen() error = %v", err)
 	}
 }

@@ -39,6 +39,9 @@ enable_reverse_dns: true
 	if !cfg.EnableReverseDNS {
 		t.Fatal("EnableReverseDNS = false, want true")
 	}
+	if cfg.DHCPDLeasesPath != "" {
+		t.Fatalf("DHCPDLeasesPath = %q", cfg.DHCPDLeasesPath)
+	}
 }
 
 func TestLoadCustomNumbers(t *testing.T) {
@@ -52,6 +55,7 @@ timeout_ms: 2500
 concurrency: 16
 interval: "2m"
 enable_reverse_dns: false
+dhcpd_leases_path: "/var/lib/dhcp/dhcpd.leases"
 `)
 
 	cfg, err := Load(path)
@@ -66,6 +70,9 @@ enable_reverse_dns: false
 	}
 	if cfg.Interval != 2*time.Minute {
 		t.Fatalf("Interval = %v", cfg.Interval)
+	}
+	if cfg.DHCPDLeasesPath != "/var/lib/dhcp/dhcpd.leases" {
+		t.Fatalf("DHCPDLeasesPath = %q", cfg.DHCPDLeasesPath)
 	}
 }
 
@@ -82,6 +89,7 @@ func TestLoadFromEnvWithoutFile(t *testing.T) {
 	t.Setenv("PHPIPAM_APP_ID", "envapp")
 	t.Setenv("PHPIPAM_APP_CODE", "envcode")
 	t.Setenv("PHPIPAM_INTERVAL", "15m")
+	t.Setenv("DHCPD_LEASES_FILE", "/env/dhcpd.leases")
 
 	cfg, err := Load(filepath.Join(t.TempDir(), "missing.yaml"))
 	if err != nil {
@@ -99,6 +107,9 @@ func TestLoadFromEnvWithoutFile(t *testing.T) {
 	if cfg.Interval != 15*time.Minute {
 		t.Fatalf("Interval = %v", cfg.Interval)
 	}
+	if cfg.DHCPDLeasesPath != "/env/dhcpd.leases" {
+		t.Fatalf("DHCPDLeasesPath = %q", cfg.DHCPDLeasesPath)
+	}
 }
 
 func TestEnvOverridesFile(t *testing.T) {
@@ -115,6 +126,7 @@ interval: "5m"
 	t.Setenv("PHPIPAM_APP_ID", "envapp")
 	t.Setenv("PHPIPAM_APP_CODE", "envcode")
 	t.Setenv("PHPIPAM_INTERVAL", "20m")
+	t.Setenv("DHCPD_LEASES_FILE", "/env/dhcpd.leases")
 
 	cfg, err := Load(path)
 	if err != nil {
@@ -128,6 +140,9 @@ interval: "5m"
 	}
 	if cfg.Interval != 20*time.Minute {
 		t.Fatalf("Interval = %v", cfg.Interval)
+	}
+	if cfg.DHCPDLeasesPath != "/env/dhcpd.leases" {
+		t.Fatalf("DHCPDLeasesPath = %q", cfg.DHCPDLeasesPath)
 	}
 }
 

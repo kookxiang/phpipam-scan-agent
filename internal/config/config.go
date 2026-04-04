@@ -25,6 +25,7 @@ type Config struct {
 	Concurrency      int
 	Interval         time.Duration
 	EnableReverseDNS bool
+	DHCPDLeasesPath  string
 }
 
 type APIConfig struct {
@@ -142,6 +143,8 @@ func loadFileInto(cfg *Config, path string) error {
 					return fmt.Errorf("line %d: enable_reverse_dns must be true or false", lineNo)
 				}
 				cfg.EnableReverseDNS = b
+			case "dhcpd_leases_path":
+				cfg.DHCPDLeasesPath = value
 			default:
 				return fmt.Errorf("line %d: unknown top-level key %q", lineNo, key)
 			}
@@ -181,6 +184,9 @@ func applyEnvOverrides(cfg *Config) {
 		if d, err := time.ParseDuration(v); err == nil && d > 0 {
 			cfg.Interval = d
 		}
+	}
+	if v := strings.TrimSpace(os.Getenv("DHCPD_LEASES_FILE")); v != "" {
+		cfg.DHCPDLeasesPath = v
 	}
 }
 
