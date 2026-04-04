@@ -1,0 +1,6 @@
+server_url: "https://phpipam.example.com"
+scanagent_code: "scanagent-code-from-phpipam"
+api:
+  app_id: "myapp"
+  app_code: "static-app-token"
+interval: "30m"

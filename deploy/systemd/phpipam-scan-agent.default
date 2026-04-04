@@ -1,0 +1,18 @@
+# phpIPAM Scan Agent environment
+#
+# Required:
+#   PHPIPAM_SERVER
+#   PHPIPAM_AGENT_CODE
+#   PHPIPAM_APP_ID
+#   PHPIPAM_APP_CODE
+#
+# Optional:
+#   PHPIPAM_INTERVAL (default: 30m)
+#   TZ (must match phpIPAM server time zone if you rely on local-time timestamps)
+
+PHPIPAM_SERVER="https://phpipam.example.com"
+PHPIPAM_AGENT_CODE="scanagent-code-from-phpipam"
+PHPIPAM_APP_ID="myapp"
+PHPIPAM_APP_CODE="static-app-token"
+PHPIPAM_INTERVAL="30m"
+# TZ="Asia/Shanghai"

@@ -1,0 +1,21 @@
+[Unit]
+Description=phpIPAM Scan Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+EnvironmentFile=-/etc/default/phpipam-scan-agent
+ExecStart=/usr/local/bin/phpipam-scan-agent
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+Restart=always
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

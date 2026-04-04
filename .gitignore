@@ -1,0 +1,8 @@
+bin/
+
+*.tar
+*.tar.gz
+
+scanner.yaml
+
+.DS_Store
