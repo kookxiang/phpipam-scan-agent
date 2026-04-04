@@ -184,7 +184,6 @@ func (c *Client) CreateDiscoveredAddress(ctx context.Context, token string, subn
 		"description": "-- autodiscovered --",
 		"note":        fmt.Sprintf("This host was autodiscovered on %s by agent %s", formatPHPIPAMTime(seenAt), agentName),
 		"lastSeen":    formatPHPIPAMTime(seenAt),
-		"tag":         2,
 	}
 	req, err := c.newJSONRequest(ctx, http.MethodPost, c.baseURL+"/addresses/", body)
 	if err != nil {

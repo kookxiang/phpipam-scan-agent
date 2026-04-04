@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"phpipam-scan-agent/internal/config"
+	"phpipam-scan-agent/internal/model"
 )
 
 func TestAuthenticateWithStaticToken(t *testing.T) {
@@ -139,6 +140,36 @@ func TestUpdateAddressLastSeenSetsHostnameWhenPresent(t *testing.T) {
 
 	if err := client.UpdateAddressLastSeen(context.Background(), "tok", "7", time.Unix(0, 0), "host1.example.com"); err != nil {
 		t.Fatalf("UpdateAddressLastSeen() error = %v", err)
+	}
+}
+
+func TestCreateDiscoveredAddressDoesNotSetTag(t *testing.T) {
+	client := New("https://example.com/api/app", &http.Client{Transport: roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		if r.Method != http.MethodPost {
+			t.Fatalf("method = %s", r.Method)
+		}
+		if r.URL.Path != "/api/app/addresses/" {
+			t.Fatalf("path = %s", r.URL.Path)
+		}
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatalf("decode body: %v", err)
+		}
+		if _, ok := body["tag"]; ok {
+			t.Fatalf("unexpected tag in body: %+v", body)
+		}
+		if body["hostname"] != "host1.example.com" {
+			t.Fatalf("hostname = %v", body["hostname"])
+		}
+		return jsonResponse(http.StatusOK, `{"code":200,"success":true}`), nil
+	})})
+
+	err := client.CreateDiscoveredAddress(context.Background(), "tok", "7", model.AliveHost{
+		IP:       "192.0.2.10",
+		Hostname: "host1.example.com",
+	}, "agent-a", time.Unix(0, 0))
+	if err != nil {
+		t.Fatalf("CreateDiscoveredAddress() error = %v", err)
 	}
 }
 
