@@ -34,6 +34,55 @@ export PHPIPAM_APP_CODE="static-app-token"
 ./bin/phpipam-scan-agent
 ```
 
+## RPM installation
+
+The [kookxiang RPM repository](https://rpm.kookxiang.com/repodata/repomd.xml)
+provides an x86_64 Linux package. On openSUSE, add the repository and install
+the agent:
+
+```bash
+sudo zypper addrepo --refresh https://rpm.kookxiang.com/ kookxiang
+sudo zypper refresh kookxiang
+sudo zypper install --from kookxiang phpipam-scan-agent
+```
+
+On MicroOS, use `sudo transactional-update pkg install --from kookxiang phpipam-scan-agent`
+for the install step and reboot into the new snapshot.
+
+On Fedora or other DNF-based systems, create `/etc/yum.repos.d/kookxiang.repo`:
+
+```ini
+[kookxiang]
+name=kookxiang RPM repository
+baseurl=https://rpm.kookxiang.com/
+enabled=1
+repo_gpgcheck=1
+gpgcheck=0
+gpgkey=https://rpm.kookxiang.com/repodata/repomd.xml.key
+```
+
+Then run `sudo dnf install phpipam-scan-agent`. Both clients verify the signed
+repository metadata and the package checksum. When prompted to trust the repository
+key, check the fingerprint `9542 4CDC D4CD 8C29 C55F ED7A D456 72A6 825D E8B2`.
+
+Edit `/etc/default/phpipam-scan-agent`, then enable and start the service:
+
+```bash
+sudo systemctl enable --now phpipam-scan-agent
+```
+
+The RPM installs the binary at `/usr/bin/phpipam-scan-agent` and the unit at
+`/usr/lib/systemd/system/phpipam-scan-agent.service`. Upgrades preserve your edited
+environment file. To apply an upgrade to a running agent, run
+`sudo systemctl try-restart phpipam-scan-agent`.
+
+If you previously ran `make install`, back up and move the old unit out of
+`/etc/systemd/system` so systemd can load the packaged unit. Move the old binary
+out of `/usr/local/bin` so command-line invocations use the packaged binary.
+Keep your existing environment file and run `sudo systemctl daemon-reload`.
+If the old unit was enabled, run `sudo systemctl reenable phpipam-scan-agent`
+and `sudo systemctl try-restart phpipam-scan-agent` to switch over.
+
 ## Systemd
 
 Build as your normal user, then install as root:
@@ -103,3 +152,16 @@ make test
 make build
 make build VERSION=v0.1.0
 ```
+
+On Linux with Go 1.26+ and `rpmbuild`, build an RPM under `bin/rpmbuild/RPMS/`:
+
+```bash
+make rpm RPM_VERSION=0.1.0 RPM_RELEASE=0
+```
+
+Pass `RPMBUILD_FLAGS=--nodeps` if Go was installed outside the system RPM database.
+GitHub Actions builds and checks the x86_64 RPM after the Go tests pass. Pushing
+a version tag such as `v0.1.0` publishes release `0` to the RPM repository.
+Later pushes to `master` use the latest reachable version tag on the first-parent
+history and the number of commits since that tag, such as `0.1.0-1`. Publishing
+uses the repository's `NORA_TOKEN` Actions secret.

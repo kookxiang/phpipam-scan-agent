@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -20,3 +23,104 @@ jobs:
 
       - name: Run tests
         run: go test ./...
+
+  rpm:
+    name: Build x86_64 RPM
+    runs-on: ubuntu-latest
+    needs: test
+    outputs:
+      filename: ${{ steps.version.outputs.filename }}
+      publish: ${{ steps.version.outputs.publish }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve RPM version
+        id: version
+        shell: bash
+        run: |
+          matches=()
+          while IFS= read -r tag; do
+            if [[ "$tag" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              matches+=(--match "$tag")
+            fi
+          done < <(git tag --list)
+
+          version=0.0.0
+          release=0
+          publish=false
+          if (( ${#matches[@]} )) && description=$(git describe --first-parent --tags --long "${matches[@]}" HEAD 2>/dev/null); then
+            IFS=- read -r tag release _ <<< "$description"
+            version=${tag#v}
+            # The tag run owns release 0 so a simultaneous master push cannot publish it twice.
+            if [[ "$GITHUB_REF" == "refs/tags/$tag" && "$release" == 0 ]] ||
+               [[ "$GITHUB_REF" == refs/heads/master && "$release" != 0 ]]; then
+              publish=true
+            fi
+          fi
+          printf 'version=%s\nrelease=%s\nfilename=phpipam-scan-agent-%s-%s.x86_64.rpm\npublish=%s\n' \
+            "$version" "$release" "$version" "$release" "$publish" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Install RPM build tools
+        run: sudo apt-get update && sudo apt-get install -y rpm rpm2cpio cpio
+
+      - name: Build and check RPM
+        shell: bash
+        env:
+          RPM_VERSION: ${{ steps.version.outputs.version }}
+          RPM_RELEASE: ${{ steps.version.outputs.release }}
+          RPM_FILENAME: ${{ steps.version.outputs.filename }}
+        run: |
+          make rpm RPM_VERSION="$RPM_VERSION" RPM_RELEASE="$RPM_RELEASE" RPMBUILD_FLAGS=--nodeps
+          rpm_file="$PWD/bin/rpmbuild/RPMS/x86_64/$RPM_FILENAME"
+          test "$(rpm -qp --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}.rpm' "$rpm_file")" = "$RPM_FILENAME"
+          mkdir -p "$RUNNER_TEMP/rpm-check"
+          cd "$RUNNER_TEMP/rpm-check"
+          rpm2cpio "$rpm_file" | cpio -idm --quiet
+          test "$(./usr/bin/phpipam-scan-agent -version)" = "$RPM_VERSION-$RPM_RELEASE"
+          grep -Fx 'ExecStart=/usr/bin/phpipam-scan-agent' usr/lib/systemd/system/phpipam-scan-agent.service
+
+      - name: Upload RPM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: phpipam-scan-agent-rpm
+          path: bin/rpmbuild/RPMS/x86_64/${{ steps.version.outputs.filename }}
+          if-no-files-found: error
+
+  publish-rpm:
+    name: Publish RPM to NORA
+    runs-on: ubuntu-latest
+    needs: rpm
+    if: github.event_name == 'push' && needs.rpm.outputs.publish == 'true'
+    steps:
+      - name: Download RPM artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: phpipam-scan-agent-rpm
+          path: release
+
+      - name: Upload binary RPM
+        shell: bash
+        env:
+          NORA_TOKEN: ${{ secrets.NORA_TOKEN }}
+          RPM_FILENAME: ${{ needs.rpm.outputs.filename }}
+        run: |
+          : "${NORA_TOKEN:?Set the NORA_TOKEN Actions secret to a NORA write token}"
+          status=$(curl --fail-with-body --silent --show-error --connect-timeout 15 --max-time 120 \
+            --output /dev/stderr --write-out '%{http_code}' \
+            --header "Authorization: Bearer $NORA_TOKEN" \
+            --upload-file "release/$RPM_FILENAME" \
+            "https://rpm.kookxiang.com/$RPM_FILENAME")
+          if [[ "$status" != 201 ]]; then
+            echo "Expected HTTP 201 from NORA, got HTTP $status." >&2
+            exit 1
+          fi
