@@ -160,7 +160,8 @@ make rpm RPM_VERSION=0.1.0 RPM_RELEASE=0
 ```
 
 Pass `RPMBUILD_FLAGS=--nodeps` if Go was installed outside the system RPM database.
-GitHub Actions builds and checks the x86_64 RPM after the Go tests pass. Pushing
+GitHub Actions builds the x86_64 RPM after the Go tests pass and verifies that
+it installs on openSUSE Tumbleweed before publishing. Pushing
 a version tag such as `v0.1.0` publishes release `0` to the RPM repository.
 Later pushes to `master` use the latest reachable version tag on the first-parent
 history and the number of commits since that tag, such as `0.1.0-1`. Publishing

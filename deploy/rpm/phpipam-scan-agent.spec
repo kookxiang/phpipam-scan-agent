@@ -12,7 +12,6 @@ BuildRequires:  golang >= 1.26
 BuildRequires:  make
 Requires:       ca-certificates
 Requires:       systemd
-Requires:       tzdata
 
 %description
 A Go scan agent that discovers and updates addresses through the phpIPAM API.
@@ -21,7 +20,8 @@ A Go scan agent that discovers and updates addresses through the phpIPAM API.
 %setup -q -c
 
 %build
-CGO_ENABLED=0 %make_build build VERSION=%{version}-%{release}
+# Use Go's bundled time zones when the host has no zoneinfo files.
+CGO_ENABLED=0 %make_build build GOFLAGS=-tags=timetzdata VERSION=%{version}-%{release}
 
 %install
 install -D -m 0755 bin/%{name} %{buildroot}%{_bindir}/%{name}

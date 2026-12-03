@@ -89,6 +89,21 @@ jobs:
           test "$(./usr/bin/phpipam-scan-agent -version)" = "$RPM_VERSION-$RPM_RELEASE"
           grep -Fx 'ExecStart=/usr/bin/phpipam-scan-agent' usr/lib/systemd/system/phpipam-scan-agent.service
 
+      - name: Verify installation on openSUSE
+        timeout-minutes: 8
+        shell: bash
+        env:
+          RPM_VERSION: ${{ steps.version.outputs.version }}
+          RPM_RELEASE: ${{ steps.version.outputs.release }}
+          RPM_FILENAME: ${{ steps.version.outputs.filename }}
+        run: |
+          rpm_file="$PWD/bin/rpmbuild/RPMS/x86_64/$RPM_FILENAME"
+          docker run --rm --volume "$rpm_file:/tmp/$RPM_FILENAME:ro" opensuse/tumbleweed:latest \
+            bash -euc '
+              zypper --non-interactive --gpg-auto-import-keys install --no-recommends --allow-unsigned-rpm "$1"
+              test "$(phpipam-scan-agent -version)" = "$2"
+            ' _ "/tmp/$RPM_FILENAME" "$RPM_VERSION-$RPM_RELEASE"
+
       - name: Upload RPM artifact
         uses: actions/upload-artifact@v4
         with:
